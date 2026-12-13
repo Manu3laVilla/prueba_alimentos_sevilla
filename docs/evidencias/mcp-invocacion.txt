@@ -1,0 +1,83 @@
+Evidencia MCP — Inspector CLI
+Fecha: 2026-12-12 (America/Bogota)
+Requisito: misma SQLite en solo lectura + credenciales demo verificadas con BCrypt en cada invocación.
+
+Prerequisito: base `backend/data/solicitudes.db` creada (usuario demo + seed); contraseña de prueba = valor ficticio de `.env.example` (Demo-Local-2026!).
+
+=== 1) tools/list ===
+Comando:
+npx -y @modelcontextprotocol/inspector --cli ^
+  -e MCP_DB_PATH=backend/data/solicitudes.db ^
+  -e MCP_USER_EMAIL=demo@empresa.test ^
+  -e MCP_USER_PASSWORD=Demo-Local-2026! ^
+  node mcp-server/index.js --method tools/list
+
+Salida:
+{
+  "tools": [
+    {
+      "name": "consultar_solicitudes_pendientes",
+      "title": "Consultar solicitudes pendientes",
+      "description": "Devuelve las solicitudes internas en estado Pendiente (solo lectura).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limite": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    }
+  ]
+}
+
+=== 2) tools/call (limite=5) ===
+Comando:
+npx -y @modelcontextprotocol/inspector --cli ^
+  -e MCP_DB_PATH=backend/data/solicitudes.db ^
+  -e MCP_USER_EMAIL=demo@empresa.test ^
+  -e MCP_USER_PASSWORD=Demo-Local-2026! ^
+  node mcp-server/index.js --method tools/call ^
+  --tool-name consultar_solicitudes_pendientes --tool-arg limite=5
+
+Salida:
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "[\n  {\n    \"codigo\": \"SOL-004\",\n    \"titulo\": \"Retraso en envíos del almacén norte\",\n    \"area\": \"Operaciones\",\n    \"prioridad\": \"Baja\",\n    \"creadoEn\": \"2025-03-03T11:20:00Z\"\n  },\n  {\n    \"codigo\": \"SOL-001\",\n    \"titulo\": \"Error de facturación\",\n    \"area\": \"Tecnología\",\n    \"prioridad\": \"Alta\",\n    \"creadoEn\": \"2025-03-01T09:00:00Z\"\n  }\n]"
+    }
+  ]
+}
+
+=== 3) tools/call (contraseña incorrecta) ===
+Comando:
+npx -y @modelcontextprotocol/inspector --cli ^
+  -e MCP_DB_PATH=backend/data/solicitudes.db ^
+  -e MCP_USER_EMAIL=demo@empresa.test ^
+  -e MCP_USER_PASSWORD=mala ^
+  node mcp-server/index.js --method tools/call ^
+  --tool-name consultar_solicitudes_pendientes --tool-arg limite=5
+
+Salida (cuerpo de la herramienta):
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Acceso denegado: credenciales MCP inválidas"
+    }
+  ],
+  "isError": true
+}
+
+Nota: el inspector CLI termina con código distinto de 0 cuando isError=true (mensaje adicional del cliente):
+{"error":{"code":"tool_is_error","message":"Tool 'consultar_solicitudes_pendientes' returned isError:true."}}
+
+=== Captura Cursor ===
+[COMPLETAR: adjuntar captura de invocación exitosa desde Cursor MCP (Settings → MCP → solicitudes).]

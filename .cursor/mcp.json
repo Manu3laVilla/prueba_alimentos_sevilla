@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "solicitudes": {
+      "command": "node",
+      "args": [
+        "c:\\prueba_tecnica_alimentos_sevilla\\mcp-server\\index.js"
+      ],
+      "env": {
+        "MCP_DB_PATH": "c:\\prueba_tecnica_alimentos_sevilla\\backend\\data\\solicitudes.db",
+        "MCP_USER_EMAIL": "demo@empresa.test",
+        "MCP_USER_PASSWORD": "Demo-Local-2026!"
+      }
+    }
+  }
+}

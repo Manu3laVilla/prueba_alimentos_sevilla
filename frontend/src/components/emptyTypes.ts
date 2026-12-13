@@ -1,0 +1,1 @@
+export type VarianteVacio = 'sin-solicitudes' | 'sin-resultados'

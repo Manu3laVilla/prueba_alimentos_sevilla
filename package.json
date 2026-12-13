@@ -1,0 +1,17 @@
+{
+  "name": "solicitudes-monorepo",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix frontend install",
+    "backend": "cd backend && ./mvnw spring-boot:run",
+    "frontend": "npm --prefix frontend run dev",
+    "mock": "node --env-file=.env notificaciones/server.js",
+    "dev": "concurrently -n mock,api,web -c yellow,blue,green \"npm:mock\" \"npm:backend\" \"npm:frontend\"",
+    "dev:app": "concurrently -n api,web -c blue,green \"npm:backend\" \"npm:frontend\"",
+    "reset-db": "node -e \"require('fs').rmSync('backend/data/solicitudes.db',{force:true})\"",
+    "test": "cd backend && ./mvnw test && node --test notificaciones/server.test.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

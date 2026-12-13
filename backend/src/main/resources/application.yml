@@ -1,0 +1,37 @@
+spring:
+  config:
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:sqlite:${DB_PATH:./data/solicitudes.db}?foreign_keys=true
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: strict
+
+notificaciones:
+  url: ${NOTIFICACIONES_URL:http://127.0.0.1:4000}
+  connect-timeout-ms: ${NOTIFICACIONES_CONNECT_TIMEOUT_MS:2000}
+  read-timeout-ms: ${NOTIFICACIONES_READ_TIMEOUT_MS:3000}
+
+ia:
+  modo: ${IA_MODO:simulado}
+
+demo:
+  email: ${DEMO_USER_EMAIL:demo@empresa.test}
+  nombre: ${DEMO_USER_NAME:Usuario Demo}
+  password: ${DEMO_USER_PASSWORD:}
