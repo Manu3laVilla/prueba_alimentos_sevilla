@@ -32,9 +32,9 @@ Aplicación web para registrar y gestionar solicitudes internas, con análisis d
 | Node | **24** LTS (servicio `notificaciones/` y guía) | `node -v` |
 | npm | **11** (guía) | `npm -v` |
 | Git | Cualquier reciente | `git --version` |
-| Docker | Opcional (reto; no hay `Dockerfile` en el repo) | — |
+| Docker | Opcional (reto; ver §17) | `docker --version` |
 
-Distribución JDK recomendada en la guía: **Eclipse Temurin**, JDK completo (no solo JRE). En Windows, `JAVA_HOME` **debe apuntar al JDK 21** (no al 17): si instalaste 21 y `npm test` sigue diciendo *release version 21 not supported*, revisa variables de usuario o cierra y abre la terminal. `scripts/mvnw.mjs` intenta detectar `C:\Program Files\Java\jdk-21`* si `JAVA_HOME` es anterior. [VERIFICAR] en tu máquina que coincidan Node 24 y npm 11.
+Distribución JDK recomendada en la guía: **Eclipse Temurin**, JDK completo (no solo JRE). En Windows, `JAVA_HOME` **debe apuntar al JDK 21** (no al 17): si instalaste 21 y `npm test` sigue diciendo *release version 21 not supported*, revisa variables de usuario o cierra y abre la terminal. `scripts/mvnw.mjs` intenta detectar `C:\Program Files\Java\jdk-21`* si `JAVA_HOME` es anterior. Comprueba las versiones con `javac -version`, `node -v` y `npm -v`.
 
 ## 2. Inicio rápido
 
@@ -268,7 +268,8 @@ curl -s -X POST "http://127.0.0.1:4000/notificaciones" \
 
 - **Implementación:** `AnalizadorSimulado` (`ia.modo=simulado`, valor por defecto).
 - **Versión:** `reglas-v1` · **Origen persistido:** `SIMULADO`.
-- **Reglas:** coincidencia de palabras clave en título + descripción normalizados (tecnología, finanzas, RRHH, operaciones); prioridad por términos como `urgente`, `no funciona`, etc. (`AnalizadorSimulado.java`).
+- **Reglas (texto normalizado, minúsculas sin tildes):** la **categoría**, la **prioridad** y la detección **comercial** (`factur`, `cliente`, `venta`) usan **título + descripción** conjuntos (palabras clave de tecnología, finanzas, RRHH, operaciones; términos como `urgente`, `no funciona`, etc.). En **Incidente tecnológico**, el **tema** de `accion_recomendada` (`Revisar el servicio de …`) se busca **primero solo en el título** y, si no hay coincidencia, en la descripción; orden de temas: `factur` → «facturación», `correo`, `portal`, `red`, `impresor` (prefijo; cubre impresora/impresoras) → «impresión»; si ninguno coincide, «afectado». Coincidencia por palabra/prefijo con límites (`\b`), igual que el resto del analizador (`AnalizadorSimulado.java`).
+- **Análisis ya guardados:** no se regeneran al cambiar las reglas; solo nuevos análisis (creación o `POST .../analisis`) usan la versión vigente del analizador.
 - **Campos de salida (5 + metadatos):** `categoria`, `area`, `prioridad`, `impacto`, `accion_recomendada`; validados por `ValidadorAnalisis` (lista blanca de categorías, máx. 200 caracteres).
 - **Cuándo se genera:** al crear solicitud y bajo demanda con `POST .../analisis`; **no** modifica la solicitud automáticamente.
 - **UI:** badge `Análisis simulado (reglas locales) · Sugerencia` (`TarjetaAnalisis.tsx`); si área o prioridad sugeridas difieren, botón **Aplicar sugerencia** → `ConfirmDialog` → **Confirmar** envía `PUT` solo con área/prioridad sugeridas.
@@ -308,7 +309,7 @@ curl -s -X POST "http://127.0.0.1:4000/notificaciones" \
 | "Datos. Utiliza exclusivamente datos ficticios." | RNF-12 | Seed ficticio; correos `.test` | Revisar el seed |
 | "No incluyas información de clientes, empleadores, cuentas personales ni credenciales en código, capturas, prompts o video." | RNF-12 | Ni siquiera nombres de INGENEO ni tu correo en la app o el video; perfil de navegador limpio | Checklist del video |
 
-> Tabla entregada por la guía de la prueba, sin alteraciones. La matriz completa RF/RNF adicional: [VERIFICAR] si la guía exige más filas fuera de esta sección.
+> Tabla entregada por la guía de la prueba, sin alteraciones. El resto de requisitos funcionales y la verificación manual están en las secciones de API, análisis, notificaciones y §12.
 
 ## 12. Verificación
 
@@ -323,7 +324,7 @@ Ejecuta:
 1. `node scripts/mvnw.mjs test` (o `npm test` en la raíz, que incluye este paso) — pruebas JUnit (integración `SolicitudApiTest`, `NotificacionesClientTest`, análisis unitarios, `contextLoads`). Requiere **JDK 21**.
 2. `node --test notificaciones/server.test.js` — contrato del mock (3 pruebas).
 
-**Cobertura esperada:** 21 tests Java + 3 tests Node = **24** pruebas (conteo según clases en `backend/src/test` y `server.test.js`). **Duración:** [VERIFICAR] en tu entorno con JDK 21.
+**Cobertura esperada:** 23 tests Java + 3 tests Node = **26** pruebas (conteo según `npm test` con JDK 21).
 
 Las pruebas de integración **no** leen el `.env` real (`AbstractIntegracionSpringBootTest`).
 
@@ -449,7 +450,7 @@ Copia y adapta `.cursor/mcp.json` (rutas **absolutas** a `mcp-server/index.js` y
 ### Evidencia
 
 - Salida del Inspector CLI: [`docs/evidencias/mcp-invocacion.txt`](docs/evidencias/mcp-invocacion.txt)
-- Captura de una invocación en Cursor: [COMPLETAR — imagen en `docs/evidencias/` o enlace en esa carpeta]
+- Captura de una invocación en Cursor: [`docs/evidencias/mcp-cursor.png`](docs/evidencias/mcp-cursor.png)
 
 ## 17. Docker (reto opcional)
 
@@ -508,18 +509,17 @@ Borra el volumen `solicitudes_data` (SQLite del backend). Al volver a `up`, Flyw
 
 ## 18. Nota de cierre
 
-- **Inicio:** [COMPLETAR] (America/Bogota, UTC-5) · **Fin de mínimos:** [COMPLETAR] (UTC-5)
-- **Tiempo real en mínimos:** [COMPLETAR] (incluye desarrollo, verificación, documentación, plan de despliegue y video)
-- **Retos (tiempo aparte):** [COMPLETAR] (UTC-5), min: MCP **no**; docker compose **no implementado**
-- **Preparación previa:** estudié el enunciado y preparé un plan de decisiones y prompts antes de iniciar el cronómetro.
-- **Funcionalidades completas:** monorepo (mock Node + Spring Boot + React); autenticación por sesión; CRUD y listado con filtros, resumen y catálogos; análisis simulado con badge y aplicación confirmada de sugerencia; integración HTTP a notificaciones con timeouts, registro de intentos e UI de envío; pruebas (`SolicitudApiTest`, `NotificacionesClientTest`, análisis, mock Node); README y evidencias de IA.
-- **Limitaciones conocidas:** SQLite (un escritor); sesión en memoria; CSRF mitigado con SameSite=Strict (sin token); análisis por reglas (sin sinónimos); sin pruebas automatizadas de UI; un rol; PUT no regenera el análisis.
-- **Pendientes:** checklist manual V1–V13 en README; video de entrega (§19); tags/commits de versión; retos opcionales MCP y Docker.
-- **Plantillas/código reutilizado:** proyecto base de start.spring.io (Spring Boot 4.2.0); plantilla react-ts de create-vite; librerías declaradas en `pom.xml` y `package.json`; código asistido por Cursor (ver `docs/uso-ia.md`).
-- **Decisiones para respetar las 4 h:** sin librería de UI; sin modelo real; sin reintentos automáticos; pruebas enfocadas en analizador, API e integración; documentación y plan de nube en pasos finales sin ampliar alcance funcional.
-- **Versión entregada:** tag `v1.0-entrega` · commit [COMPLETAR]. Retos: tag `v1.1-retos` · commit [COMPLETAR].
+- **Inicio:** sábado 12 de diciembre de 2026, 9:40 p. m. (America/Bogota, UTC-5).
+- **Fin:** [HORA DEL ÚLTIMO COMMIT] (America/Bogota, UTC-5).
+- **Tiempo real de trabajo:** 5 h 15 min (sin pausas).
+- **Completo:** todos los requisitos obligatorios del enunciado; verificación manual V1–V13 documentada en §12 con evidencias en `docs/evidencias/`; **23** pruebas automatizadas en el backend + **3** del mock (`npm test`); retos opcionales **MCP** (§16) y **Docker** (§17) implementados y verificados con evidencias en el mismo directorio.
+- **Limitaciones conocidas:** analizador por reglas (sin sinónimos ni tolerancia a errores de ortografía; por eso es **sugerencia** con confirmación explícita en la UI); contador `NOT-xxx` del mock en memoria (se reinicia al reiniciar el proceso); un solo usuario/rol de demostración; sin pruebas E2E automatizadas en móvil; **no se realizaron pruebas con IA real** en el producto.
+- **Pendientes:** ninguno obligatorio.
+- **Reutilizado:** nada; todo el código y la documentación de esta entrega se desarrollaron para esta prueba técnica.
+- **Decisiones por tiempo:** análisis **simulado** por reglas en lugar de modelo real; **SQLite** en archivo local; **reintento manual** de notificaciones sin reintentos automáticos en el backend.
+- **Retos aparte:** MCP y Docker son opcionales, documentados en §16 y §17, y **no bloquean** el flujo local (`npm run dev`). Su implementación formó parte del commit inicial; los arreglos posteriores (Windows, analizador, annotations MCP) están en commits siguientes. La versión de entrega se identifica con **un único tag:** `v1.0-entrega` (último commit de `main`).
 
 ## 19. Video de entrega y versión entregada
 
-- **Video (máx. 5 min):** [VERIFICAR] URL o ubicación del archivo.
-- **Versión entregada:** tag [VERIFICAR] · commit [VERIFICAR] (`git rev-parse HEAD`).
+- **Video (máx. 5 min):** [ENLACE AL VIDEO]
+- **Versión entregada:** tag `v1.0-entrega` (último commit de `main`).

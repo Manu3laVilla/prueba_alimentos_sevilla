@@ -2,51 +2,55 @@
 
 ## Herramientas
 
-- **Cursor** (modo Agent, modelo [COMPLETAR], plan [COMPLETAR]): scaffolding, implementación por pasos (1–11), pruebas y revisión de diffs.
+- **Cursor** (modo Agent, chat del proyecto): scaffolding, implementación por pasos, pruebas y revisión de diffs antes de aceptar cambios.
 - La aplicación **no** usa un modelo real: el análisis es simulado por reglas (`AnalizadorSimulado`). No se realizaron pruebas con IA real en el producto.
 
 ## Método
 
-- Archivo de reglas **`.cursor/rules/prueba-tecnica.mdc`** (referenciado en el Paso 1): stack, contratos exactos y restricciones de seguridad. [COMPLETAR: ruta o copia local si aplica fuera del repo.]
-- Trabajo en **pasos pequeños** (Paso 1/12 … 11/12); revisión de cada entrega antes del siguiente paso.
-- Verificación con comandos indicados en cada paso (`npm run dev`, `npm test`, `npm --prefix frontend run build`, etc.).
-- Archivo personal **`notas-ia.txt`** (fuera del repositorio, según la guía): [COMPLETAR — volcar aquí líneas de tiempo/prompt si se desea archivar en el repo.]
+- Prompts alineados al enunciado y a la guía de la prueba (contratos exactos del mock, seguridad, límites de tiempo).
+- Trabajo en **pasos pequeños**; revisión de cada diff antes de seguir.
+- Verificación con comandos del repo (`npm run dev`, `npm test`, `npm --prefix frontend run build`, Inspector MCP, etc.).
+- Detalle ampliado de prompts y salidas: historial del chat en Cursor y commit asociado a cada entrega relevante.
 
-## Ejemplos
+## Evidencias (4 casos)
 
-> Extractos de **prompts reales** enviados en Cursor durante esta prueba (chat del proyecto). Detalle horario y salida bruta: [COMPLETAR en `notas-ia.txt` si lo llevas aparte].
+Cada caso resume qué se pidió a la IA, qué se aprovechó, qué se corrigió manualmente o se reorientó, cómo se comprobó y el commit donde quedó el resultado.
 
-### 1. Integración de notificaciones con límite de tiempo (Paso 8/12)
+### 1. Scripts npm en Windows (portabilidad Maven)
 
-- **Prompt (extracto):** «Paso 8/12 (RF-28, RF-29, RF-31, RF-33, RF-34). Es lo más evaluado: timeouts, validación de la respuesta y fallos. … `HttpClientConfig` con `JdkClientHttpRequestFactory` … `NotificacionesClient` … éxito solo si status 201 y cuerpo con id `^NOT-[0-9]+$` y estado `recibida` … HTTP **fuera** de transacción …»
-- **Qué aproveché:** estructura de `RestClient`, mapeo de excepciones a 502/503/504 y esqueleto de pruebas con `HttpServer`.
-- **Qué corregí:** [COMPLETAR — anotar diffs concretos si el agente se desvió del contrato; p. ej. reintentos, TX abierta durante POST.]
-- **Cómo lo comprobé:** `NotificacionesClientTest` (201 válido, 400, estado incorrecto, puerto cerrado, delay 6 s con duración medida por debajo de 5500 ms); aceptación manual mock activo/caído y `NOTIF_DELAY_MS`.
+- **Qué se pidió a la IA:** que `npm test` y `npm run backend` funcionen en Windows sin `cd backend && ./mvnw` (cmd.exe no reconoce `./mvnw`).
+- **Qué se aproveché:** la idea de un wrapper Node sin dependencias que delegue en `mvnw.cmd` en `win32` y en `./mvnw` en otros SO, con `cwd` en `backend/`.
+- **Qué corregí:** además del wrapper (`scripts/mvnw.mjs`), en el mismo ciclo se añadió `spring-boot-jackson2` y `preferred-json-mapper: jackson2` para compilar con Spring Boot 4 en JDK 21, y pequeños arreglos de compilación en tests/servicios que bloqueaban `npm test`.
+- **Cómo lo comprobé:** `npm test` en verde en PowerShell (23 tests Java + 3 Node).
+- **Commit:** `c8318d3` — *Fix Windows npm scripts and Spring Boot 4 Jackson compile path.*
 
-### 2. Análisis simulado y serialización JSON (Paso 6/12)
+### 2. Analizador simulado — tema de `accion_recomendada` desde el título
 
-- **Prompt (extracto):** «Paso 6/12 … `accion_recomendada` en snake_case … regex con `\b` para que `red` no coincida dentro de `credito` … caso fijo Error de facturación → Incidente tecnológico, Alta, Operación comercial …»
-- **Qué aproveché:** borrador de `AnalizadorSimulado`, `ValidadorAnalisis` y pruebas `AnalizadorSimuladoTest`.
-- **Qué corregí:** [COMPLETAR — p. ej. si hubo propuesta en camelCase `accionRecomendada` en JSON de API.]
-- **Cómo lo comprobé:** `AnalizadorSimuladoTest`, `ValidadorAnalisisTest`; detalle de solicitud seed en UI/API.
+- **Qué se pidió a la IA:** corregir un falso positivo: título «Falla en impresora del piso 3» con «facturas» en la descripción recomendaba «Revisar el servicio de facturación» en lugar de impresión.
+- **Qué se aproveché:** mantener categoría/prioridad/comercial en título+descripción y aislar el cambio al tema de la acción en incidentes tecnológicos.
+- **Qué corregí:** búsqueda del tema **primero en el título** y luego en la descripción; prefijo `impresor` → «impresión»; orden de temas existentes más impresor al final; dos pruebas nuevas sin tocar `salidaDelEjemploDelEnunciado`.
+- **Cómo lo comprobé:** `npm test` (23/23 en backend); prueba manual de solicitud **SOL-011** con el mismo título/descripción → `accion_recomendada` «Revisar el servicio de impresión».
+- **Commit:** `786fe7f` — *fix analizador: tema desde el título + impresora*
 
-### 3. Pruebas de API e integración (Paso 9/12)
+### 3. MCP — annotations de solo lectura
 
-- **Prompt (extracto):** «`SolicitudApiTest`: `@AutoConfigureMockMvc` (paquete `org.springframework.boot.webmvc.test.autoconfigure`) … `@DynamicPropertySource` con SQLite temporal … sin sesión → 401 problem+json …»
-- **Qué aproveché:** casos MockMvc y clase base `AbstractIntegracionSpringBootTest`.
-- **Qué corregí:** [COMPLETAR — p. ej. paquetes de test de Spring Boot 3 que no compilan en Boot 4; lectura del `.env` real en tests.]
-- **Cómo lo comprobé:** `cd backend && ./mvnw test` (JDK 21); `npm test` en raíz incluye mock Node.
+- **Qué se pidió a la IA:** que Cursor deje de clasificar `consultar_solicitudes_pendientes` como herramienta de escritura (“Writes”).
+- **Qué se aproveché:** el bloque `annotations` soportado por `@modelcontextprotocol/sdk` 1.32.2 en `registerTool`.
+- **Qué corregí:** añadí `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false` sin cambiar SQL, auth ni esquema; la garantía real sigue siendo SQLite abierta con `readOnly: true`.
+- **Cómo lo comprobé:** MCP Inspector `tools/list` muestra `readOnlyHint: true` en la herramienta.
+- **Commit:** `bea0357` — *fix MCP: annotations readOnlyHint*
 
-### 4. [COMPLETAR] (opcional — cuarto ejemplo)
+### 4. Evidencia MCP — archivo UTF-8 en Windows
 
-- **Prompt (extracto):** [COMPLETAR]
-- **Qué aproveché:** [COMPLETAR]
-- **Qué corregí:** [COMPLETAR]
-- **Cómo lo comprobé:** [COMPLETAR]
+- **Qué se pidió a la IA:** documentar una invocación MCP sin tildes corruptas al capturar salida desde PowerShell.
+- **Qué se aproveché:** redirigir la salida del Inspector con `cmd /c` para que el archivo quede en UTF-8 legible.
+- **Qué corregí:** generé `docs/evidencias/mcp-invocacion.txt` con ese método en lugar de pegar stdout de la consola (página de códigos distinta a UTF-8).
+- **Cómo lo comprobé:** abrir `docs/evidencias/mcp-invocacion.txt` y comprobar texto legible; captura en `docs/evidencias/mcp-cursor.png`.
+- **Commit:** `e1dd043` — *docs: evidencias del reto MCP*
 
 ## Correcciones típicas en este stack (checklist de la guía)
 
-Referencia de lo que se vigiló al revisar sugerencias del agente (marcar en `notas-ia.txt` si ocurrió en cada paso):
+Referencia de lo que se vigiló al revisar sugerencias del agente:
 
 - `ddl-auto=validate` o `update` con SQLite → en el proyecto quedó `ddl-auto: none` y esquema Flyway.
 - Paquetes de test de Spring Boot 3 vs `org.springframework.boot.webmvc.test.autoconfigure` (Boot 4).
