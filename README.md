@@ -510,7 +510,7 @@ Borra el volumen `solicitudes_data` (SQLite del backend). Al volver a `up`, Flyw
 ## 18. Nota de cierre
 
 - **Inicio:** sábado 12 de diciembre de 2026, 9:40 p. m. (America/Bogota, UTC-5).
-- **Fin:** [HORA DEL ÚLTIMO COMMIT] (America/Bogota, UTC-5).
+- **Fin:** domingo 13 de diciembre de 2026, 3:35 p.m. (COT) (America/Bogota, UTC-5).
 - **Tiempo real de trabajo:** 5 h 15 min (sin pausas).
 - **Completo:** todos los requisitos obligatorios del enunciado; verificación manual V1–V13 documentada en §12 con evidencias en `docs/evidencias/`; **23** pruebas automatizadas en el backend + **3** del mock (`npm test`); retos opcionales **MCP** (§16) y **Docker** (§17) implementados y verificados con evidencias en el mismo directorio.
 - **Limitaciones conocidas:** analizador por reglas (sin sinónimos ni tolerancia a errores de ortografía; por eso es **sugerencia** con confirmación explícita en la UI); contador `NOT-xxx` del mock en memoria (se reinicia al reiniciar el proceso); un solo usuario/rol de demostración; sin pruebas E2E automatizadas en móvil; **no se realizaron pruebas con IA real** en el producto.
@@ -521,5 +521,5 @@ Borra el volumen `solicitudes_data` (SQLite del backend). Al volver a `up`, Flyw
 
 ## 19. Video de entrega y versión entregada
 
-- **Video (máx. 5 min):** [ENLACE AL VIDEO]
+- **Video (máx. 5 min):** https://drive.google.com/file/d/1YB7s73cyt1LsWBInWoT8Dla3I52bzTqv/view?usp=drive_link
 - **Versión entregada:** tag `v1.0-entrega` (último commit de `main`).
