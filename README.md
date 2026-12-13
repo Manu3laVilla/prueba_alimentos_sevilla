@@ -380,7 +380,7 @@ Las pruebas de integración **no** leen el `.env` real (`AbstractIntegracionSpri
 
 ## 16. MCP (reto opcional)
 
-Servidor **Model Context Protocol** en `mcp-server/`: una herramienta `consultar_solicitudes_pendientes` que consulta la **misma base SQLite** que la aplicación (`MCP_DB_PATH`), abierta con `node:sqlite` en modo `readOnly: true` (no inserta ni actualiza datos).
+Servidor **Model Context Protocol** en `mcp-server/`: una herramienta `consultar_solicitudes_pendientes` que consulta la **misma base SQLite** que la aplicación (`MCP_DB_PATH`), abierta con `node:sqlite` en modo `readOnly: true` (no inserta ni actualiza datos); en el protocolo se declara como solo lectura (`readOnlyHint: true`).
 
 **Control de acceso:** en **cada invocación** valida `MCP_USER_EMAIL` / `MCP_USER_PASSWORD` contra el `password_hash` BCrypt de la tabla `usuarios` (mismo usuario demo que el backend). Si falla → `isError: true` con mensaje genérico, sin filtrar credenciales. No sustituye la sesión HTTP del API; es un canal aparte con las mismas credenciales de demostración (ficticias, ver `.env.example`).
 

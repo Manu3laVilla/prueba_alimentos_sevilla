@@ -71,6 +71,12 @@ server.registerTool(
 		inputSchema: {
 			limite: z.number().int().min(1).max(50).optional(),
 		},
+		annotations: {
+			readOnlyHint: true,
+			destructiveHint: false,
+			idempotentHint: true,
+			openWorldHint: false,
+		},
 	},
 	async ({ limite }) => {
 		try {
