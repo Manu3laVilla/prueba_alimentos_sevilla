@@ -47,9 +47,14 @@ public class NotificacionService {
 			String notificacionId = notificacionesClient.enviar(codigo, titulo, prioridad);
 			return transactionTemplate.execute(status -> registrarExito(solicitudId, notificacionId));
 		}
-		catch (ServicioNoDisponibleException | TimeoutNotificacionException | RespuestaInvalidaException ex) {
-			transactionTemplate.executeWithoutResult(status -> registrarFallo(solicitudId, ex.getCodigoError()));
-			throw ex;
+		catch (ServicioNoDisponibleException ex) {
+			throw registrarFalloYRelanzar(this, solicitudId, ex.getCodigoError(), ex);
+		}
+		catch (TimeoutNotificacionException ex) {
+			throw registrarFalloYRelanzar(this, solicitudId, ex.getCodigoError(), ex);
+		}
+		catch (RespuestaInvalidaException ex) {
+			throw registrarFalloYRelanzar(this, solicitudId, ex.getCodigoError(), ex);
 		}
 	}
 
@@ -72,6 +77,12 @@ public class NotificacionService {
 		envio.setNotificacionId(notificacionId);
 		envioNotificacionRepository.save(envio);
 		return new EnvioNotificacionResponse(notificacionId, "recibida", enviadoEn);
+	}
+
+	private static <E extends RuntimeException> E registrarFalloYRelanzar(
+			NotificacionService self, Long solicitudId, String codigoError, E ex) {
+		self.transactionTemplate.executeWithoutResult(status -> self.registrarFallo(solicitudId, codigoError));
+		throw ex;
 	}
 
 	private void registrarFallo(Long solicitudId, String codigoError) {

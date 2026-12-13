@@ -18,7 +18,7 @@ public class SolicitudRequestDeserializer extends JsonDeserializer<SolicitudRequ
 
 	@Override
 	public SolicitudRequest deserialize(JsonParser parser, DeserializationContext context) throws IOException {
-		JsonNode nodo = parser.readTree();
+		JsonNode nodo = context.readTree(parser);
 		List<CampoError> errores = new ArrayList<>();
 
 		String titulo = textoRecortado(nodo.get("titulo"));

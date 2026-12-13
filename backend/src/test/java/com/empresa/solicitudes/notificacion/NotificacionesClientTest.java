@@ -115,7 +115,14 @@ class NotificacionesClientTest {
 
 		static ServidorMock responder(int status, String cuerpoJson, long retrasoMs) throws IOException {
 			HttpServer servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-			servidor.createContext("/notificaciones", exchange -> manejar(exchange, status, cuerpoJson, retrasoMs));
+			servidor.createContext("/notificaciones", exchange -> {
+				try {
+					manejar(exchange, status, cuerpoJson, retrasoMs);
+				}
+				catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+				}
+			});
 			servidor.setExecutor(Executors.newCachedThreadPool());
 			servidor.start();
 			return new ServidorMock(servidor);

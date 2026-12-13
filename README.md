@@ -34,7 +34,7 @@ Aplicación web para registrar y gestionar solicitudes internas, con análisis d
 | Git | Cualquier reciente | `git --version` |
 | Docker | Opcional (reto; no hay `Dockerfile` en el repo) | — |
 
-Distribución JDK recomendada en la guía: **Eclipse Temurin**, JDK completo (no solo JRE). [VERIFICAR] en tu máquina que coincidan Node 24 y npm 11.
+Distribución JDK recomendada en la guía: **Eclipse Temurin**, JDK completo (no solo JRE). En Windows, **`JAVA_HOME` debe apuntar al JDK 21** (no al 17): si instalaste 21 y `npm test` sigue diciendo *release version 21 not supported*, revisa variables de usuario o cierra y abre la terminal. `scripts/mvnw.mjs` intenta detectar `C:\Program Files\Java\jdk-21*` si `JAVA_HOME` es anterior. [VERIFICAR] en tu máquina que coincidan Node 24 y npm 11.
 
 ## 2. Inicio rápido
 
@@ -66,7 +66,7 @@ Abre **http://localhost:5173**.
 |------------|---------|
 | Todo junto | `npm run dev` |
 | Sin mock | `npm run dev:app` |
-| Backend | `npm run backend` — en Windows: `cd backend && mvnw.cmd spring-boot:run` |
+| Backend | `npm run backend` (usa `scripts/mvnw.mjs`; en Windows llama a `mvnw.cmd`) |
 | Frontend | `npm run frontend` |
 | Mock de notificaciones | `npm run mock` (puerto por defecto **4000**, host `NOTIF_HOST=127.0.0.1`) |
 
@@ -320,7 +320,7 @@ npm test
 
 Ejecuta:
 
-1. `cd backend && ./mvnw test` — pruebas JUnit (integración `SolicitudApiTest`, `NotificacionesClientTest`, análisis unitarios, `contextLoads`). En Windows sin Git Bash: `cd backend && mvnw.cmd test`.
+1. `node scripts/mvnw.mjs test` (o `npm test` en la raíz, que incluye este paso) — pruebas JUnit (integración `SolicitudApiTest`, `NotificacionesClientTest`, análisis unitarios, `contextLoads`). Requiere **JDK 21**.
 2. `node --test notificaciones/server.test.js` — contrato del mock (3 pruebas).
 
 **Cobertura esperada:** 21 tests Java + 3 tests Node = **24** pruebas (conteo según clases en `backend/src/test` y `server.test.js`). **Duración:** [VERIFICAR] en tu entorno con JDK 21.

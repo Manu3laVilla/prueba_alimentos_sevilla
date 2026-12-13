@@ -145,8 +145,8 @@ class SolicitudApiTest extends AbstractIntegracionSpringBootTest {
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.id").exists())
 				.andReturn();
-		JsonNode cuerpo = objectMapper.readTree(resultado.getResponse().getContentAsString());
-		return cuerpo.get("id").asLong();
+		JsonNode respuesta = objectMapper.readTree(resultado.getResponse().getContentAsString());
+		return respuesta.get("id").asLong();
 	}
 
 }
