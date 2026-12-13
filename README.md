@@ -34,7 +34,7 @@ Aplicación web para registrar y gestionar solicitudes internas, con análisis d
 | Git | Cualquier reciente | `git --version` |
 | Docker | Opcional (reto; no hay `Dockerfile` en el repo) | — |
 
-Distribución JDK recomendada en la guía: **Eclipse Temurin**, JDK completo (no solo JRE). En Windows, **`JAVA_HOME` debe apuntar al JDK 21** (no al 17): si instalaste 21 y `npm test` sigue diciendo *release version 21 not supported*, revisa variables de usuario o cierra y abre la terminal. `scripts/mvnw.mjs` intenta detectar `C:\Program Files\Java\jdk-21*` si `JAVA_HOME` es anterior. [VERIFICAR] en tu máquina que coincidan Node 24 y npm 11.
+Distribución JDK recomendada en la guía: **Eclipse Temurin**, JDK completo (no solo JRE). En Windows, `JAVA_HOME` **debe apuntar al JDK 21** (no al 17): si instalaste 21 y `npm test` sigue diciendo *release version 21 not supported*, revisa variables de usuario o cierra y abre la terminal. `scripts/mvnw.mjs` intenta detectar `C:\Program Files\Java\jdk-21`* si `JAVA_HOME` es anterior. [VERIFICAR] en tu máquina que coincidan Node 24 y npm 11.
 
 ## 2. Inicio rápido
 
@@ -173,7 +173,7 @@ flowchart LR
 
 ## 7. API
 
-Autenticación por **sesión** (cookie `JSESSIONID`, `HttpOnly`, `SameSite=Strict`). Rutas públicas: `POST /api/auth/login`, `GET /api/health`. El resto de `/api/**` requiere sesión.
+Autenticación por **sesión** (cookie `JSESSIONID`, `HttpOnly`, `SameSite=Strict`). Rutas públicas: `POST /api/auth/login`, `GET /api/health`. El resto de `/api/`** requiere sesión.
 
 ### Tabla de endpoints
 
@@ -214,7 +214,7 @@ Respuesta **201** (campos resumidos): `id`, `codigo` (p. ej. `SOL-007`), `titulo
 
 ### Formato de error (ProblemDetail)
 
-`Content-Type: application/problem+json;charset=UTF-8`, mensajes en español, propiedad **`code`**. En validación, propiedad **`errores`**: `[{ "campo", "mensaje" }]`.
+`Content-Type: application/problem+json;charset=UTF-8`, mensajes en español, propiedad `code`. En validación, propiedad `errores`: `[{ "campo", "mensaje" }]`.
 
 Ejemplo **400**:
 
@@ -332,22 +332,22 @@ Las pruebas de integración **no** leen el `.env` real (`AbstractIntegracionSpri
 ### Tabla V1–V13
 
 | Caso | Descripción (guía de entrega) | Resultado |
-|------|-----------------------------|-----------|
-| V1 | [VERIFICAR] | [VERIFICAR] |
-| V2 | [VERIFICAR] | [VERIFICAR] |
-| V3 | [VERIFICAR] | [VERIFICAR] |
-| V4 | [VERIFICAR] | [VERIFICAR] |
-| V5 | [VERIFICAR] | [VERIFICAR] |
-| V6 | [VERIFICAR] | [VERIFICAR] |
-| V7 | [VERIFICAR] | [VERIFICAR] |
-| V8 | [VERIFICAR] | [VERIFICAR] |
-| V9 | [VERIFICAR] | [VERIFICAR] |
-| V10 | [VERIFICAR] | [VERIFICAR] |
-| V11 | [VERIFICAR] | [VERIFICAR] |
-| V12 | [VERIFICAR] | [VERIFICAR] |
-| V13 | [VERIFICAR] | [VERIFICAR] |
+|------|-------------------------------|-----------|
+| V1 | Abrir `/solicitudes` sin sesión y ejecutar `curl.exe -i http://localhost:8080/api/solicitudes`. Esperado: redirige a `/login` y la API responde 401 JSON. | ✅ Redirige a `/login`. La API responde `401` con `application/problem+json` (`"code":"no_autenticado"`) y cookie `HttpOnly; SameSite=Strict`. |
+| V2 | Iniciar sesión con el usuario demo y cerrar sesión. Esperado: entra; tras el logout la API vuelve a responder 401. | ✅ Login correcto: se listan las 6 solicitudes iniciales (Total 6, Pendientes 2). Logout: redirige a `/login`; al abrir `/solicitudes` vuelve a pedir login y la API responde `401`. |
+| V3 | Crear una solicitud válida. Esperado: 201, aparece en la lista y los indicadores suben en 1. | ✅ Se creó `SOL-007` "Falla en impresora del piso 3" (Tecnología, Alta, Pendiente, creador Usuario Demo). Aparece primera en la lista; Total pasó de 6 a 7 y Pendientes de 2 a 3. El análisis simulado se generó al crear. |
+| V4 | Reiniciar el backend y volver a la lista. Esperado: la solicitud creada sigue existiendo (persistencia). | ✅ Se detuvo la aplicación (`Ctrl+C`) y se inició de nuevo con `npm run dev`, sin reiniciar la base. `SOL-007` sigue en la lista; Total 7 y Pendientes 3. Datos persistidos en SQLite (`backend/data/solicitudes.db`). |
+| V5 | Editar el estado; eliminar con Cancelar y luego con Confirmar. Esperado: cambia la fecha de actualización; Cancelar no borra; Confirmar borra. | ✅ `SOL-007` pasó de Pendiente a En curso; "Actualizada" cambió de 12/12/2026 11:46 p. m. a 13/12/2026 12:06 a. m. y Pendientes bajó de 3 a 2. Al eliminar se muestra un diálogo de confirmación: Cancelar conserva la solicitud. Se creó `SOL-008` de prueba y al confirmar se eliminó (mensaje "Se eliminó la solicitud SOL-008 correctamente"; Total vuelve a 7). |
+| V6 | Filtrar Pendiente + Alta + Tecnología y probar un filtro sin resultados. Esperado: solo coincidencias; sin resultados se muestra el estado vacío. | ✅ Cada filtro funciona por separado y combinado: En curso + Media + Recursos Humanos muestra solo `SOL-006`; Resuelta + Baja muestra solo `SOL-003`. En curso + Media + Tecnología no tiene coincidencias y muestra "Ningún resultado con estos filtros". Los filtros se conservan en la URL y los indicadores muestran totales generales. |
+| V7 | Abrir el detalle de la solicitud nueva. Esperado: etiqueta "Análisis simulado", 5 campos, y "Aplicar sugerencia" pide confirmación. | ✅ `SOL-009` (creada con Recursos Humanos / Baja) muestra la etiqueta "Análisis simulado (reglas locales) · Sugerencia" con categoría, área, prioridad, impacto y acción recomendada. "Aplicar sugerencia" abre una confirmación que detalla el cambio (Recursos Humanos → Tecnología, Baja → Alta); Cancelar no modifica nada y Confirmar aplica solo área y prioridad. El análisis no se regenera (generado 12:17 a. m., solicitud actualizada 12:18 a. m.). |
+| V8 | Enviar notificación con el servicio simulado activo. Esperado: aviso de éxito con `NOT-00X` y el log del servicio muestra el mismo `SOL-xxx`. | ✅ Desde el detalle de `SOL-009` se muestra "Notificación NOT-002 recibida". El log del servicio registra `"id":"NOT-002","solicitud_id":"SOL-009","prioridad":"Alta"` y el backend `resultado=recibida duracionMs=179`. El historial "Últimos intentos" conserva un intento fallido previo (`respuesta_invalida`, causado por un proceso antiguo que ocupaba el puerto 4000 y respondía 404) y el intento recibido. |
+| V9 | Enviar una petición inválida al servicio simulado (curl del README). Esperado: `400 {"error":"datos_invalidos"}`. | ✅ `POST /notificaciones` con cuerpo `{"titulo":"x"}` (sin `solicitud_id` ni `prioridad`) responde `HTTP/1.1 400 Bad Request` con `{"error":"datos_invalidos"}`. |
+| V10 | Detener el servicio simulado y enviar. Esperado: aviso de error en menos de 5 s, sin éxito, interfaz usable y solicitud intacta al recargar. | ✅ Con el servicio detenido (`taskkill` del proceso en el puerto 4000), "Enviar notificación" muestra "El servicio de notificaciones no está disponible. La solicitud se conservó; puedes reintentar." con el botón Reintentar. Respuesta en `duracionMs=<anota el número>` (límite: 2 s de conexión + 3 s de lectura). La interfaz sigue usable y al recargar `SOL-009` está intacta. El historial registra el intento como `notificaciones_no_disponible`. |
+| V11 | Iniciar de nuevo el servicio (`npm run mock`) y pulsar Reintentar. Esperado: aviso de éxito (reintento exitoso). | ✅ Tras `npm run mock` ("Servicio de notificaciones (simulado) en http://127.0.0.1:4000"), Reintentar en `SOL-009` muestra "Notificación NOT-001 recibida" (el contador del servicio se reinicia con el proceso). El historial registra en orden: fallida `notificaciones_no_disponible` (12:35 a. m.) y recibida `NOT-001` (12:40 a. m.). **Reintento exitoso verificado.** |
+| V12 | Crear una solicitud con el título `<img src=x onerror=alert(1)>`. Esperado: se muestra como texto, sin ejecutar nada. | ✅ Se creó `SOL-010` con ese título; en la lista y en el detalle se muestra como texto literal, sin ejecutar la alerta ni renderizar una imagen. El análisis simulado la trata como dato ("Consulta general"). React escapa el contenido y el frontend no usa `dangerouslySetInnerHTML`. |
+| V13 | Ejecutar `git ls-files \| Select-String -Pattern '(^\|/)\.env$\|\.db$\|node_modules\|target/\|dist/'`. Esperado: sin resultados. | ✅ Sin resultados: el repositorio no versiona `.env`, la base SQLite, `node_modules`, `target` ni `dist`. |
 
-Rellena descripciones y resultados según el checklist V1–V13 de tu guía tras las pruebas manuales.
+*No se realizaron pruebas con IA real.*
 
 ## 13. Seguridad y limitaciones conocidas
 
@@ -380,7 +380,7 @@ Rellena descripciones y resultados según el checklist V1–V13 de tu guía tras
 
 ## 16. MCP (reto opcional)
 
-Servidor **Model Context Protocol** en `mcp-server/`: una herramienta `consultar_solicitudes_pendientes` que consulta la **misma base SQLite** que la aplicación (`MCP_DB_PATH`), abierta con `node:sqlite` en modo **`readOnly: true`** (no inserta ni actualiza datos).
+Servidor **Model Context Protocol** en `mcp-server/`: una herramienta `consultar_solicitudes_pendientes` que consulta la **misma base SQLite** que la aplicación (`MCP_DB_PATH`), abierta con `node:sqlite` en modo `readOnly: true` (no inserta ni actualiza datos).
 
 **Control de acceso:** en **cada invocación** valida `MCP_USER_EMAIL` / `MCP_USER_PASSWORD` contra el `password_hash` BCrypt de la tabla `usuarios` (mismo usuario demo que el backend). Si falla → `isError: true` con mensaje genérico, sin filtrar credenciales. No sustituye la sesión HTTP del API; es un canal aparte con las mismas credenciales de demostración (ficticias, ver `.env.example`).
 
