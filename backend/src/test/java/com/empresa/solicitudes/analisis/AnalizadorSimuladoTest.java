@@ -85,6 +85,30 @@ class AnalizadorSimuladoTest {
 	}
 
 	@Test
+	void temaDelTituloTienePrioridad() {
+		ResultadoAnalisis resultado = analizador.analizar(
+				"Falla en impresora del piso 3",
+				"La impresora no responde desde esta mañana y hay facturas pendientes por imprimir.",
+				Area.TECNOLOGIA);
+
+		assertEquals("Incidente tecnológico", resultado.categoria());
+		assertEquals(Area.TECNOLOGIA, resultado.area());
+		assertEquals(Prioridad.ALTA, resultado.prioridad());
+		assertEquals("Operación comercial", resultado.impacto());
+		assertEquals("Revisar el servicio de impresión", resultado.accionRecomendada());
+	}
+
+	@Test
+	void temaSeBuscaEnDescripcionSiTituloNoLoTiene() {
+		ResultadoAnalisis resultado = analizador.analizar(
+				"Error en el sistema",
+				"No llegan los correos a los clientes",
+				Area.TECNOLOGIA);
+
+		assertEquals("Revisar el servicio de correo", resultado.accionRecomendada());
+	}
+
+	@Test
 	void redNoCoincideDentroDeCredito() {
 		ResultadoAnalisis resultado = analizador.analizar(
 				"Línea de crédito",

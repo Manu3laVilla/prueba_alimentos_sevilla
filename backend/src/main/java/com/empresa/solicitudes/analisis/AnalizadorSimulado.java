@@ -41,7 +41,7 @@ public class AnalizadorSimulado implements AnalizadorSolicitudes {
 		boolean comercial = esComercial(texto);
 		Prioridad prioridad = resolverPrioridad(texto, categoria, comercial);
 		String impacto = resolverImpacto(prioridad, comercial);
-		String accion = resolverAccion(categoria, texto);
+		String accion = resolverAccion(categoria, titulo, descripcion);
 		return new ResultadoAnalisis(categoria.etiqueta(), categoria.area(), prioridad, impacto, accion);
 	}
 
@@ -94,9 +94,9 @@ public class AnalizadorSimulado implements AnalizadorSolicitudes {
 		};
 	}
 
-	private static String resolverAccion(CategoriaRegla categoria, String texto) {
+	private static String resolverAccion(CategoriaRegla categoria, String titulo, String descripcion) {
 		return switch (categoria.etiqueta()) {
-			case "Incidente tecnológico" -> accionTecnologica(texto);
+			case "Incidente tecnológico" -> accionTecnologica(titulo, descripcion);
 			case "Solicitud financiera" -> "Validar la información con el equipo de Finanzas";
 			case "Gestión de personal" -> "Escalar a Recursos Humanos para su gestión";
 			case "Operación y logística" -> "Coordinar con el equipo de Operaciones";
@@ -104,20 +104,38 @@ public class AnalizadorSimulado implements AnalizadorSolicitudes {
 		};
 	}
 
-	private static String accionTecnologica(String texto) {
-		if (texto.contains("factur")) {
-			return "Revisar el servicio de facturación";
+	private static final String[][] TEMAS_ACCION_INCIDENTE = {
+			{ "factur", "facturación" },
+			{ "correo", "correo" },
+			{ "portal", "portal" },
+			{ "red", "red" },
+			{ "impresor", "impresión" },
+	};
+
+	private static String accionTecnologica(String titulo, String descripcion) {
+		String tema = resolverTemaAccionIncidente(titulo, descripcion);
+		return "Revisar el servicio de " + tema;
+	}
+
+	private static String resolverTemaAccionIncidente(String titulo, String descripcion) {
+		String tema = buscarTemaAccionIncidente(normalizar(titulo));
+		if (tema != null) {
+			return tema;
 		}
-		if (texto.contains("correo")) {
-			return "Revisar el servicio de correo";
+		tema = buscarTemaAccionIncidente(normalizar(descripcion));
+		if (tema != null) {
+			return tema;
 		}
-		if (texto.contains("portal")) {
-			return "Revisar el servicio de portal";
+		return "afectado";
+	}
+
+	private static String buscarTemaAccionIncidente(String textoNormalizado) {
+		for (String[] entrada : TEMAS_ACCION_INCIDENTE) {
+			if (coincideTermino(textoNormalizado, entrada[0])) {
+				return entrada[1];
+			}
 		}
-		if (coincideAlguno(texto, "red")) {
-			return "Revisar el servicio de red";
-		}
-		return "Revisar el servicio de afectado";
+		return null;
 	}
 
 	private static boolean esComercial(String texto) {
